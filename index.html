@@ -29,7 +29,7 @@ details.rules{margin:0 0 14px;font-size:14px;color:var(--mu)}
 details.rules summary{cursor:pointer;font-weight:700;color:var(--navy);padding:6px 0}
 details.rules ul{margin:4px 0 0;padding-left:20px}
 label.f{display:block;font-weight:700;margin-bottom:6px;font-size:15px}
-input[type=text],input[type=password],input[type=month],input[type=date],select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;min-height:44px}
+input[type=text],input[type=password],input[type=month],input[type=date],input[type=time],input[type=number],select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;padding:10px 12px;min-height:44px}
 #nome,#cn,#cr{width:100%;max-width:420px}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin:14px 0}
@@ -152,7 +152,16 @@ linear-gradient(180deg,#0d1220 0%,#131a2b 60%,#0e141f 100%)}
 .pop .pacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .pop .pacts button{flex:1 1 140px}
 .pop.ask{border-top-color:#8a1c3a}
+.pop .sc-pre{margin:0 0 2px;font-size:16px;font-weight:700;color:var(--tx)}
+.pop h2.sc-title{margin:0;font:700 40px/1.1 Georgia,"Times New Roman",serif;color:#8a1c3a;letter-spacing:.5px}
+.pop .sc-date{display:inline-block;margin:8px 0 12px;padding:3px 14px;border-radius:99px;background:#8a1c3a;color:#fff;font-weight:700;font-size:14px}
+.pop.ask button.go{background:#8a1c3a;flex-basis:100%}.pop.ask button.sec{flex-basis:100%;background:transparent;color:var(--mu);border:1px solid var(--ln)}
 .pop .ico{font-size:34px;line-height:1;margin:0 0 6px}
+.calbox{margin:0 0 16px;padding:12px;border:1px dashed var(--ln);border-radius:12px;background:var(--bg)}
+.calbox p{margin:0 0 8px;font-weight:700;font-size:14px}
+.calbox .cl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.gcal{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 12px;border-radius:8px;border:1px solid var(--navy);color:var(--navy);background:var(--sf);font-weight:700;font-size:14px;text-decoration:none}
+.gcal:hover{background:var(--navy);color:#fff}
 @keyframes popin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}}
 </style>
@@ -187,6 +196,11 @@ linear-gradient(180deg,#0d1220 0%,#131a2b 60%,#0e141f 100%)}
     <div><label class="f" for="pc">Cidade</label><input type="text" id="pc" autocomplete="off"></div>
     <div><label class="f" for="wl">WhatsApp Dc. Leandro</label><input type="text" id="wl" inputmode="tel" placeholder="71999999999" autocomplete="off"></div>
     <div><label class="f" for="wt">WhatsApp Pr. Tiago</label><input type="text" id="wt" inputmode="tel" placeholder="71999999999" autocomplete="off"></div>
+    <div><label class="f" for="hw">Horário quarta</label><input type="time" id="hw" value="19:30"></div>
+    <div><label class="f" for="hm">Horário domingo manhã</label><input type="time" id="hm" value="09:00"></div>
+    <div><label class="f" for="hn">Horário domingo (2º culto)</label><input type="time" id="hn" value="18:00"></div>
+    <div><label class="f" for="hd">Duração (minutos)</label><input type="number" id="hd" min="30" max="300" step="15" value="120"></div>
+    <div style="flex:1 1 100%"><label class="f" for="ha">Endereço da igreja (para a agenda)</label><input type="text" id="ha" maxlength="120" autocomplete="off"></div>
   </div>
 </section>
 
@@ -1651,11 +1665,11 @@ store={
  async set(id,o){if(dbRef){await dbRef.collection('signups').doc(id).set(o)}else{signups=signups.filter(s=>s.id!==id);signups.push({id,...o});localSave();renderTable()}},
  async del(id){if(dbRef){await dbRef.collection('signups').doc(id).delete()}else{signups=signups.filter(s=>s.id!==id);localSave();renderTable()}}
 };
-async function setSettings(){const v={month:settings.month,pm:settings.pm,ceia:settings.ceia||null,pix:settings.pix||null,wa:settings.wa||null,people:settings.people||null,events:settings.events||[]};
+async function setSettings(){const v={month:settings.month,pm:settings.pm,ceia:settings.ceia||null,pix:settings.pix||null,wa:settings.wa||null,people:settings.people||null,events:settings.events||[],times:settings.times||null};
  if(dbRef){try{await dbRef.doc('settings/main').set(v)}catch(e){}}else{try{localStorage.setItem(LS+'-cfg',JSON.stringify(v))}catch(e){}}}
 
 /* ---------- renderização ---------- */
-function renderHead(){const[y,m]=settings.month.split('-').map(Number);$('#mt').textContent=MESES[m-1].toUpperCase()+'/'+y;$('#jmes').textContent=MESES[m-1]+'/'+y;$('#mon').value=settings.month;$('#pm').value=settings.pm;$('#cd').value=ceiaDate();const px=settings.pix||{};$('#pk').value=px.key||'';$('#pt').value=px.type||'auto';$('#pn').value=px.name||'';$('#pc').value=px.city||'';const wa=settings.wa||{};$('#wl').value=wa.l||'';$('#wt').value=wa.t||''}
+function renderHead(){const[y,m]=settings.month.split('-').map(Number);$('#mt').textContent=MESES[m-1].toUpperCase()+'/'+y;$('#jmes').textContent=MESES[m-1]+'/'+y;$('#mon').value=settings.month;$('#pm').value=settings.pm;$('#cd').value=ceiaDate();const px=settings.pix||{};$('#pk').value=px.key||'';$('#pt').value=px.type||'auto';$('#pn').value=px.name||'';$('#pc').value=px.city||'';const wa=settings.wa||{};$('#wl').value=wa.l||'';$('#wt').value=wa.t||'';const tm=times();$('#hw').value=tm.w;$('#hm').value=tm.m;$('#hn').value=tm.n;$('#hd').value=tm.dur;$('#ha').value=tm.addr}
 function renderForm(){const box=$('#weeks');box.replaceChildren();const nomeSel=$('#nome').value,exCount=nomeSel?userCount(nomeSel):0,absent=!!(nomeSel&&myAus(nomeSel));$('#cota').textContent=nomeSel?(absent?'Ausente justificado neste mês: não é possível se inscrever.':exCount+' de '+MAX_P+' cultos usados neste mês'):'';
  weeks(settings.month).forEach(wk=>{const w=h('div',{class:'wk'});
   cols(wk).forEach(([t,dt,lab,sp,sf])=>{if(!dt)return;if(sp){if(t==='m')w.append(h('div',{class:'row sp'},dm(dt)+' · Consagração (manhã) e Santa Ceia (noite): todos os diáconos'));return}const k=key(dt,t),me=curId(k),lim=t!=='n',n=svcCount(k,me),full=lim&&n>=SVC_MAX,locked=!isAdmin&&!!me&&signups.some(s=>s.id===me),femNo=!!sf&&!!nomeSel&&!WOMEN.has(nomeSel),on=sel.has(k)&&!full&&!locked&&!absent;if(!on)sel.delete(k);const capped=!on&&!(me&&signups.some(s=>s.id===me))&&exCount+sel.size>=MAX_P;
@@ -1690,7 +1704,7 @@ $('#send').addEventListener('click',async()=>{const msg=$('#msg');msg.className=
   if(!isAdmin&&signups.some(s=>s.id===me)){msg.className='msg err';msg.textContent='Você já está inscrito(a) em um dos cultos. Só o administrador pode alterar.';renderForm();return}
   if((!k.endsWith('|n')&&svcCount(k,me)>=SVC_MAX)||(ROLE_MAX[role]&&roleCount(k,role,me)>=ROLE_MAX[role])){msg.className='msg err';msg.textContent='Uma das vagas acabou de ser preenchida. Escolha outro culto ou outra função.';renderForm();return}}
  try{for(const[k,role]of sel){await store.set(slug(nome)+'_'+k.replace('|','_'),{name:nome,svc:k,role,ts:Date.now()})}
-  msg.textContent=nome+', você está na escala em '+sel.size+(sel.size>1?' cultos.':' culto.')+(femAviso?' Aviso: a quarta das femininas costuma ser só para diaconisas.':'');thanksPop(nome,'serv','Inscrição registrada em '+sel.size+(sel.size>1?' cultos.':' culto.'),()=>askCeia(nome));sel.clear();$('#nome').value='';renderForm()}
+  msg.textContent=nome+', você está na escala em '+sel.size+(sel.size>1?' cultos.':' culto.')+(femAviso?' Aviso: a quarta das femininas costuma ser só para diaconisas.':'');thanksPop(nome,'serv','Inscrição registrada em '+sel.size+(sel.size>1?' cultos.':' culto.'),()=>askCeia(nome),[...sel].map(([k,r])=>svcEvent(k,r)).filter(Boolean));sel.clear();$('#nome').value='';renderForm()}
  catch(e){msg.className='msg err';msg.textContent='Não foi possível salvar. Tente de novo.'}});
 
 /* ---------- configuração ---------- */
@@ -1754,7 +1768,7 @@ $('#csend').addEventListener('click',async()=>{const m=$('#cmsg');m.className='m
  const id=slug(n)+'_ceia_'+d,max=CROLES.find(z=>z[0]===r)[1];
  if(!isAdmin&&signups.some(s=>s.id===id)){m.className='msg err';m.textContent='Você já está na escala da Santa Ceia. Só o administrador pode alterar.';return}
  if(signups.filter(s=>s.svc==='ceia|'+d&&s.role===r&&s.id!==id).length>=max){m.className='msg err';m.textContent='Essa função já está completa. Escolha outra.';renderCeia();return}
- try{await store.set(id,{name:n,svc:'ceia|'+d,role:r,ts:Date.now()});m.textContent=n+', você está na escala da Santa Ceia: '+r+'.';thanksPop(n,'ceia','Santa Ceia · '+r);$('#cn').value='';renderCeia()}
+ try{await store.set(id,{name:n,svc:'ceia|'+d,role:r,ts:Date.now()});m.textContent=n+', você está na escala da Santa Ceia: '+r+'.';thanksPop(n,'ceia','Santa Ceia · '+r,null,[ceiaEvent(d,r)]);$('#cn').value='';renderCeia()}
  catch(e){m.className='msg err';m.textContent='Não foi possível salvar. Tente de novo.'}});
 function makeCeiaJpg(){const W=1200,pad=40,c=document.createElement('canvas');c.width=W;c.height=10;const x=c.getContext('2d');
  const d=ceiaDate(),L=signups.filter(s=>s.svc==='ceia|'+d);
@@ -1898,7 +1912,7 @@ function renderEvents(){const list=evs();$('#exInsBox').hidden=!list.length;$('#
 async function evJoin(e){const m=$('#xmsg'),n=$('#xn').value;m.className='msg';
  if(!n){m.className='msg err';m.textContent='Selecione seu nome primeiro.';$('#xn').focus();return}
  const id=evId(n,e);if(signups.some(s=>s.id===id)){m.textContent=n+', você já está em '+e.title+'.';return}
- try{await store.set(id,{name:n,svc:'ev|'+e.id,role:'Inscrito',ts:Date.now()});m.textContent=n+', você está na escala extra de '+e.title+'.';thanksPop(n,'serv','Escala extra · '+e.title);renderEvents()}
+ try{await store.set(id,{name:n,svc:'ev|'+e.id,role:'Inscrito',ts:Date.now()});m.textContent=n+', você está na escala extra de '+e.title+'.';thanksPop(n,'serv','Escala extra · '+e.title,null,[extraEvent(e)]);renderEvents()}
  catch(x){m.className='msg err';m.textContent='Não foi possível salvar. Tente de novo.'}}
 $('#xn').addEventListener('change',()=>{$('#xmsg').textContent='';renderEvents()});
 $('#ecreate').addEventListener('click',()=>{const m=$('#ecmsg'),er=t=>{m.className='msg err';m.textContent=t};m.className='msg';
@@ -2009,14 +2023,14 @@ const VERS_CEIA=[
  ['Portanto, meus amados irmãos, sede firmes, inabaláveis e sempre abundantes na obra do Senhor, sabendo que, no Senhor, o vosso trabalho não é vão.','1 Coríntios 15:58'],
  ['E tudo quanto fizerdes, fazei-o de coração, como para o Senhor e não para os homens.','Colossenses 3:23']];
 let popN=Math.floor(Math.random()*8);
-function thanksPop(nome,kind,detail,after){const old=document.querySelector('.pop-ov');if(old)old.remove();
+function thanksPop(nome,kind,detail,after,cal){const old=document.querySelector('.pop-ov');if(old)old.remove();
  const L=kind==='ceia'?VERS_CEIA:VERS_SERV,v=L[popN++%L.length],prev=document.activeElement;
  const close=()=>{document.removeEventListener('keydown',onKey);ov.remove();if(after){after();return}if(prev&&prev.focus)try{prev.focus()}catch(e){}},onKey=e=>{if(e.key==='Escape')close()};
  const ok=h('button',{class:'go',type:'button',onclick:close},'Amém'),
   ov=h('div',{class:'pop-ov',onclick:e=>{if(e.target===ov)close()}},
    h('div',{class:'pop'+(kind==='ceia'?' ceia':''),role:'dialog','aria-modal':'true','aria-labelledby':'popT'},
     h('h2',{id:'popT'},'Obrigado, '+nome+'!'),detail?h('p',{class:'pd'},detail):null,
-    h('blockquote',{},'“'+v[0]+'”',h('cite',{},v[1])),ok));
+    h('blockquote',{},'“'+v[0]+'”',h('cite',{},v[1])),calBox(cal),ok));
  document.body.append(ov);document.addEventListener('keydown',onKey);ok.focus()}
 
 /* ---------- mensagem ao justificar ausência ---------- */
@@ -2061,17 +2075,36 @@ function goHome(){tab('insc');window.scrollTo({top:0})}
 function askCeia(nome){const d=ceiaDate(),L=signups.filter(s=>s.svc==='ceia|'+d),id=slug(nome)+'_ceia_'+d,
   livre=CROLES.some(([r,m])=>L.filter(s=>s.role===r).length<m);
  if(L.some(s=>s.id===id)||!livre){goHome();return}
- basePop('ask',[h('p',{class:'ico','aria-hidden':'true'},'🍞🍷'),h('h2',{id:'popT'},nome+', que alegria ter você conosco!'),
-   h('p',{class:'pd'},'Seu coração disposto abençoa toda a igreja. Que tal servir também à mesa do Senhor no culto de Santa Ceia de '+fmtD(d)+'?'),
+ basePop('ask',[h('p',{class:'ico','aria-hidden':'true'},'🍞🍷'),h('p',{class:'sc-pre'},nome+', que alegria ter você servindo! Deseja servir também na'),
+   h('h2',{id:'popT',class:'sc-title'},'Santa Ceia'),h('p',{class:'sc-date'},evDia(d)),
+   h('p',{class:'pd'},'Servir à mesa do Senhor é um privilégio: anunciamos juntos a morte de Jesus até que ele venha.'),
    h('blockquote',{},'“Fazei isto em memória de mim.”',h('cite',{},'1 Coríntios 11:24'))],
-  [['Sim, quero servir','go',()=>openCeia(nome)],['Agora não','sec',()=>declineCeia(nome)]],()=>declineCeia(nome))}
+  [['Sim, quero servir na Santa Ceia','go',()=>openCeia(nome)],['Agora não','sec',()=>declineCeia(nome)]],()=>declineCeia(nome))}
+function evDia(d){const[y,m,dd]=d.split('-').map(Number),wd=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'][new Date(y,m-1,dd).getDay()];return wd+', '+fmtD(d)+' · '+times().n.replace(':','h').replace(/h00$/,'h')}
 function openCeia(nome){tab('ceia');const cn=$('#cn');cn.value=nome;renderCeia();
  const m=$('#cmsg');m.className='msg';m.textContent=nome+', escolha a função e toque em "Entrar na escala da Santa Ceia".';
  setTimeout(()=>{cn.scrollIntoView({behavior:'smooth',block:'center'});$('#cr').focus()},60)}
 function declineCeia(nome){basePop('',[h('h2',{id:'popT'},'Tudo bem, '+nome+'!'),
-   h('p',{class:'pd'},'Obrigado mais uma vez pelo seu serviço. Que Deus recompense cada passo dado com amor na casa dele.'),
+   h('p',{class:'pd'},'Obrigado mais uma vez pelo seu serviço. Se mudar de ideia, a escala da Santa Ceia continua aberta na aba Santa Ceia. Que Deus recompense cada passo dado com amor na casa dele.'),
    h('blockquote',{},'“Servi ao SENHOR com alegria.”',h('cite',{},'Salmos 100:2'))],
   [['Voltar ao início','go',goHome]],goHome)}
+
+/* ---------- Agenda Google ---------- */
+function times(){const t=settings.times||{};return{w:t.w||'19:30',m:t.m||'09:00',n:t.n||'18:00',dur:+t.dur||120,addr:t.addr||''}}
+['#hw','#hm','#hn','#hd','#ha'].forEach(i=>$(i).addEventListener('change',()=>{settings.times={w:$('#hw').value||'19:30',m:$('#hm').value||'09:00',n:$('#hn').value||'18:00',dur:Math.min(300,Math.max(30,+$('#hd').value||120)),addr:$('#ha').value.trim()};setSettings()}));
+const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function mkEv(dateStr,hhmm,title,details){const[y,mo,d]=dateStr.split('-').map(Number),[H,M]=(hhmm||'19:00').split(':').map(Number),st=new Date(y,mo-1,d,H,M),en=new Date(st.getTime()+times().dur*60000);
+ return{title,details,start:st,end:en,label:WD[st.getDay()]+' '+p2(d)+'/'+p2(mo)+' · '+p2(H)+'h'+(M?p2(M):'')}}
+function svcEvent(k,role){const[d,t]=String(k).split('|');if(!d||!t)return null;const tm=times(),turno=t==='w'?'quarta à noite':t==='m'?'domingo de manhã':'domingo '+(settings.pm||'noite').toLowerCase();
+ return mkEv(d,tm[t],'Diaconato · '+role,'Escala do Diaconato · Igreja Rocha Eterna\nCulto de '+turno+'\nFunção: '+role)}
+function ceiaEvent(d,role){return mkEv(d,times().n,'Santa Ceia · '+role,'Escala da Santa Ceia · Igreja Rocha Eterna\nFunção: '+role+'\nVestuário: homens, terno, camisa preta e gravata bordô; mulheres, vestido preto.')}
+function extraEvent(e){const m=String(e.time||'').match(/(\d{1,2})\s*[h:]\s*(\d{2})?/);const hh=m?p2(+m[1])+':'+(m[2]||'00'):times().n;
+ return mkEv(e.date,hh,'Diaconato · '+e.title,'Escala extra do Diaconato · Igreja Rocha Eterna'+(e.note?'\n'+e.note:''))}
+const gfmt=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'T'+p2(d.getHours())+p2(d.getMinutes())+'00';
+function gcalUrl(ev){const q=new URLSearchParams({action:'TEMPLATE',text:ev.title,dates:gfmt(ev.start)+'/'+gfmt(ev.end),ctz:'America/Bahia',details:ev.details});const a=times().addr;if(a)q.set('location',a);return 'https://calendar.google.com/calendar/render?'+q.toString()}
+function calBox(cal){if(!cal||!cal.length)return null;
+ return h('div',{class:'calbox'},h('p',{},'📅 Salvar na Agenda Google'+(cal.length>1?' (um por culto)':'')),
+  h('div',{class:'cl'},cal.map(ev=>h('a',{class:'gcal',href:gcalUrl(ev),target:'_blank',rel:'noopener'},cal.length>1?ev.label:'Adicionar · '+ev.label))))}
 
 /* ---------- início ---------- */
 try{const c=JSON.parse(localStorage.getItem(LS+'-cfg')||'null');if(c&&c.month){settings=c}}catch(e){}
@@ -2083,7 +2116,7 @@ NAMES.forEach(n=>{$('#nome').append(h('option',{value:n},n));$('#cn').append(h('
  dbRef=fdb;isAdmin=false;signups=[];renderAdminOnly();renderRank();$('#cfgBox').hidden=true;$('#admBox').hidden=false;
  $('#mode').textContent='Escala compartilhada · atualiza em tempo real';
  fdb.collection('signups').onSnapshot(s=>{signups=s.docs.map(x=>({id:x.id,...x.data()}));renderTable()},()=>{$('#mode').textContent='Não foi possível carregar as inscrições. Confira a conexão e as regras do Firestore.'});
- fdb.doc('settings/main').onSnapshot(s=>{const v=s&&data(s);if(v&&v.month){settings={month:v.month,pm:v.pm||'Noite',ceia:v.ceia||undefined,pix:v.pix||undefined,wa:v.wa||undefined,people:v.people||undefined,events:v.events||[]};sel.clear();renderAll()}},()=>{});
+ fdb.doc('settings/main').onSnapshot(s=>{const v=s&&data(s);if(v&&v.month){settings={month:v.month,pm:v.pm||'Noite',ceia:v.ceia||undefined,pix:v.pix||undefined,wa:v.wa||undefined,people:v.people||undefined,events:v.events||[],times:v.times||undefined};sel.clear();renderAll()}},()=>{});
  fauth.onAuthStateChanged(u=>{isAdmin=!!u;if(phUnsub){phUnsub();phUnsub=null}phones={};phonesErr=false;if(u)phUnsub=fdb.doc('private/phones').onSnapshot(s=>{phones=(s.exists&&s.data().map)||{};phonesErr=false;renderPeople()},()=>{phonesErr=true;renderPeople()});$('#cfgBox').hidden=!isAdmin;$('#alogin').hidden=isAdmin;$('#alogout').hidden=!isAdmin;$('#ae').parentElement.hidden=isAdmin;$('#ap').parentElement.hidden=isAdmin;$('#amsg').className='msg';$('#amsg').textContent=isAdmin?'Você está logado como administrador.':'';renderAll()});
  $('#alogin').addEventListener('click',()=>{const m=$('#amsg');m.className='msg';fauth.signInWithEmailAndPassword($('#ae').value.trim(),$('#ap').value).catch(()=>{m.className='msg err';m.textContent='E-mail ou senha incorretos.'})});
  $('#alogout').addEventListener('click',()=>fauth.signOut());
