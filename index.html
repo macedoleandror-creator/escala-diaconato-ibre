@@ -70,7 +70,7 @@ button.sec{background:var(--navy);color:#fff}
 .pixkey{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin:0 0 12px;border:1px dashed var(--navy);border-radius:10px;background:var(--bg)}
 .pixkey b{display:block;font-size:17px;word-break:break-all}
 .chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}.chk input{width:22px;height:22px;accent-color:var(--red)}
-.padd{display:flex;flex-wrap:wrap;gap:8px}.padd input{flex:1 1 180px;min-width:0}.padd select{flex:0 1 130px}.padd button.go{width:auto;padding:10px 16px;min-height:44px}
+.padd{display:flex;flex-wrap:wrap;gap:8px}.padd input{flex:1 1 180px;min-width:0}.padd select{flex:0 1 130px}.padd #ptel{flex:1 1 150px}.ptel{width:150px;min-height:36px!important;padding:4px 8px!important;font-size:14px!important}.ptel.bad{border-color:var(--red)!important}.padd button.go{width:auto;padding:10px 16px;min-height:44px}
 details.pdet{margin-top:10px;border:1px solid var(--ln);border-radius:10px}
 details.pdet>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:12px 14px;min-height:44px}
 .ptools{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 10px}
@@ -88,7 +88,7 @@ details.pdet>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:12
 .evc h3{margin:0 0 2px}
 .evc .tbl{margin-top:10px}
 .cg{display:grid;grid-template-columns:1fr}
-@media (max-width:560px){button.go{width:100%}section{padding:14px}}
+@media (max-width:560px){button.go{width:100%}section{padding:14px}.ptel{width:120px;font-size:13px!important;padding:4px 6px!important}.plist li{padding-left:10px}.plist .tag{font-size:11px;padding:0 6px;margin-left:4px}}
 
 .ds-head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
 .ds-head select{min-width:170px}
@@ -149,6 +149,10 @@ linear-gradient(180deg,#0d1220 0%,#131a2b 60%,#0e141f 100%)}
 .pop blockquote{margin:0 0 18px;font:italic 18px/1.55 Georgia,"Times New Roman",serif}
 .pop cite{display:block;margin-top:6px;font:700 14px/1.3 Arial,Helvetica,sans-serif;font-style:normal;color:var(--mu)}
 .pop button.go{min-width:140px}
+.pop .pacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pop .pacts button{flex:1 1 140px}
+.pop.ask{border-top-color:#8a1c3a}
+.pop .ico{font-size:34px;line-height:1;margin:0 0 6px}
 @keyframes popin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}}
 </style>
@@ -270,7 +274,7 @@ linear-gradient(180deg,#0d1220 0%,#131a2b 60%,#0e141f 100%)}
   <p><button class="go" id="csend" type="button">Entrar na escala da Santa Ceia</button></p>
   <p class="msg" id="cmsg" role="status" aria-live="polite"></p>
   <div class="tbl" id="ctbl"></div>
-  <p style="margin:16px 0 0"><button class="sec" id="cjpg" type="button">Baixar JPG</button></p>
+  <p class="acts" style="margin:16px 0 0"><button class="sec" id="cjpg" type="button">Baixar JPG</button><button class="sec" id="cctext" type="button">Copiar texto (WhatsApp)</button></p>
   <p class="msg" id="cjmsg" role="status" aria-live="polite"></p>
   <img id="cprev" alt="Escala da Santa Ceia pronta em JPG" hidden style="max-width:100%;margin-top:14px;border:1px solid var(--ln)">
 </section>
@@ -282,10 +286,11 @@ linear-gradient(180deg,#0d1220 0%,#131a2b 60%,#0e141f 100%)}
 
 <section id="pplBox" data-tab="admin" hidden>
   <h2>Diáconos</h2>
-  <p class="hint">Cadastre ou remova nomes. Remover não apaga inscrições já feitas.</p>
+  <p class="hint">Cadastre ou remova nomes. Com o WhatsApp cadastrado, o texto copiado da escala marca a pessoa com @. Os telefones só aparecem para administradores.</p>
   <div class="padd">
     <input type="text" id="pnew" maxlength="40" autocomplete="off" autocapitalize="words" placeholder="Novo nome" aria-label="Novo nome">
     <select id="pfem" aria-label="Função"><option value="m">Diácono</option><option value="f">Diaconisa</option></select>
+    <input type="text" id="ptel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="WhatsApp (opcional)" aria-label="WhatsApp com DDD">
     <button class="go" id="padd" type="button" aria-label="Adicionar">+ Adicionar</button>
   </div>
   <p class="msg" id="pmsg" role="status" aria-live="polite"></p>
@@ -1685,7 +1690,7 @@ $('#send').addEventListener('click',async()=>{const msg=$('#msg');msg.className=
   if(!isAdmin&&signups.some(s=>s.id===me)){msg.className='msg err';msg.textContent='Você já está inscrito(a) em um dos cultos. Só o administrador pode alterar.';renderForm();return}
   if((!k.endsWith('|n')&&svcCount(k,me)>=SVC_MAX)||(ROLE_MAX[role]&&roleCount(k,role,me)>=ROLE_MAX[role])){msg.className='msg err';msg.textContent='Uma das vagas acabou de ser preenchida. Escolha outro culto ou outra função.';renderForm();return}}
  try{for(const[k,role]of sel){await store.set(slug(nome)+'_'+k.replace('|','_'),{name:nome,svc:k,role,ts:Date.now()})}
-  msg.textContent=nome+', você está na escala em '+sel.size+(sel.size>1?' cultos.':' culto.')+(femAviso?' Aviso: a quarta das femininas costuma ser só para diaconisas.':'');thanksPop(nome,'serv','Inscrição registrada em '+sel.size+(sel.size>1?' cultos.':' culto.'));sel.clear();$('#nome').value='';renderForm()}
+  msg.textContent=nome+', você está na escala em '+sel.size+(sel.size>1?' cultos.':' culto.')+(femAviso?' Aviso: a quarta das femininas costuma ser só para diaconisas.':'');thanksPop(nome,'serv','Inscrição registrada em '+sel.size+(sel.size>1?' cultos.':' culto.'),()=>askCeia(nome));sel.clear();$('#nome').value='';renderForm()}
  catch(e){msg.className='msg err';msg.textContent='Não foi possível salvar. Tente de novo.'}});
 
 /* ---------- configuração ---------- */
@@ -1834,7 +1839,7 @@ function waLink(t){const d=String(t||'').replace(/\D/g,'');if(d.length<10)return
 function renderWa(){const wa=settings.wa||{},box=$('#waBtns');box.replaceChildren();
  [['Dc. Leandro',wa.l],['Pr. Tiago',wa.t]].forEach(([n,t])=>{const u=waLink(t);if(u)box.append(h('a',{class:'wabtn',href:u,target:'_blank',rel:'noopener'},'WhatsApp '+n))});
  $('#waBox').hidden=!box.children.length}
-function renderAdminOnly(){const a=isAdmin;['#pplBox','#evAdm'].forEach(i=>$(i).hidden=!a);['#jpg','#cjpg'].forEach(i=>$(i).parentElement.hidden=!a);['#jmsg','#cjmsg'].forEach(i=>$(i).hidden=!a);if(!a){$('#prev').hidden=true;$('#cprev').hidden=true}}
+function renderAdminOnly(){const a=isAdmin;['#pplBox','#evAdm'].forEach(i=>$(i).hidden=!a);['#jpg','#cjpg'].forEach(i=>$(i).parentElement.hidden=!a);$('#cctext').hidden=!a;['#jmsg','#cjmsg'].forEach(i=>$(i).hidden=!a);if(!a){$('#prev').hidden=true;$('#cprev').hidden=true}}
 ['#wl','#wt'].forEach(i=>$(i).addEventListener('change',()=>{settings.wa={l:$('#wl').value.trim(),t:$('#wt').value.trim()};setSettings();renderWa()}));
 
 function tab(n){document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('off',e.dataset.tab!==n));document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===n)));window.scrollTo({top:0})}
@@ -1843,7 +1848,7 @@ function scheduleText(){const m=bySvc(),[y,mo]=settings.month.split('-').map(Num
  weeks(settings.month).forEach(wk=>{cols(wk).forEach(([k,dt,lab,sp,sf])=>{if(!dt)return;t+='\n*'+dm(dt)+' · '+lab+(sf?' '+sf:'')+'*\n';
   if(sp){t+=sp+' (todos os diáconos)\n';return}
   const o=m.get(key(dt,k))||{},rs=ROLES.filter(r=>o[r]);if(!rs.length){t+='—\n';return}
-  rs.forEach(r=>{t+=r+': '+o[r].map(s=>s.name).join(r.startsWith('Recep')?' e ':', ')+'\n'})})});return t}
+  rs.forEach(r=>{t+=r+': '+o[r].map(s=>tagN(s.name)).join(r.startsWith('Recep')?' e ':', ')+'\n'})})});return t}
 $('#ctext').addEventListener('click',async()=>{if(!isAdmin)return;const jm=$('#jmsg');jm.className='msg';try{await navigator.clipboard.writeText(scheduleText());jm.textContent='Texto copiado. Cole no WhatsApp.'}catch(e){jm.className='msg err';jm.textContent='Não foi possível copiar.'}});
 tab('insc');
 
@@ -1854,26 +1859,28 @@ function people(){return Array.isArray(settings.people)&&settings.people.length?
 function fillNames(id){const el=$(id),v=el.value;el.replaceChildren(h('option',{value:''},'Selecione seu nome'),...NAMES.map(n=>h('option',{value:n,selected:n===v},n)))}
 let peopleSig='';
 function applyPeople(){const p=people();NAMES=p.map(x=>x.n).sort(sortPt);WOMEN=new Set(p.filter(x=>x.f).map(x=>x.n));const sig=NAMES.join('|');if(sig===peopleSig&&$('#xn').options.length>1)return;peopleSig=sig;['#nome','#cn','#jn','#xn'].forEach(fillNames)}
-function renderPeople(){if(!isAdmin)return;const all=people().slice().sort((a,b)=>sortPt(a.n,b.n)),nf=all.filter(x=>x.f).length;
- $('#pcount').textContent=all.length+' cadastrados · '+(all.length-nf)+' diáconos · '+nf+' diaconisas';$('#psum').textContent='Ver lista ('+all.length+')';
+function renderPeople(){if(!isAdmin)return;if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#plist'))return;const all=people().slice().sort((a,b)=>sortPt(a.n,b.n)),nf=all.filter(x=>x.f).length,nt=all.filter(x=>phones[x.n]).length;
+ $('#pcount').textContent=all.length+' cadastrados · '+(all.length-nf)+' diáconos · '+nf+' diaconisas · '+nt+' com WhatsApp'+(phonesErr?' · telefones indisponíveis (confira as regras do Firestore)':'');$('#psum').textContent='Ver lista ('+all.length+')';
  const q=$('#pq').value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''),fl=$('#pfil').value;
  const p=all.filter(x=>(!fl||(fl==='f')===!!x.f)&&(!q||x.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(q)));
  if(!p.length){$('#plist').replaceChildren(h('li',{},h('span',{class:'empty'},'Nenhum nome encontrado.')));return}
  $('#plist').replaceChildren(...p.map(x=>h('li',{},h('span',{title:x.n},x.n,h('small',{class:'tag'+(x.f?' f':'')},x.f?'diaconisa':'diácono')),
-  h('button',{class:'ibtn',type:'button',title:'Trocar para '+(x.f?'diácono':'diaconisa'),'aria-label':'Trocar '+x.n+' para '+(x.f?'diácono':'diaconisa'),onclick:()=>{settings.people=people().map(y=>y.n===x.n?{n:y.n,f:!y.f}:y);setSettings();renderAll()}},'⇄'),
+  h('input',{type:'text',class:'ptel',inputmode:'tel',maxlength:'20',placeholder:'WhatsApp',value:phones[x.n]?fmtTel(phones[x.n]):'','aria-label':'WhatsApp de '+x.n,onchange:ev=>{const el=ev.target,v=el.value.trim(),d=normTel(v);if(v&&!d){el.classList.add('bad');$('#pmsg').className='msg err';$('#pmsg').textContent='Telefone de '+x.n+' inválido. Use DDD + número.';return}el.classList.remove('bad');if(d)phones[x.n]=d;else delete phones[x.n];savePhones(x.n+(d?': WhatsApp salvo.':': WhatsApp removido.'));el.value=d?fmtTel(d):''}}),
+  h('button',{class:'ibtn',type:'button',title:'Trocar para '+(x.f?'diácono':'diaconisa'),'aria-label':'Trocar '+x.n+' para '+(x.f?'diácono':'diaconisa'),onclick:()=>{settings.people=people().map(y=>y.n===x.n?{...y,f:!y.f}:y);setSettings();renderAll()}},'⇄'),
   h('button',{class:'ibtn del',type:'button',title:'Remover '+x.n,'aria-label':'Remover '+x.n,onclick:()=>{const pm=$('#pmsg');settings.people=people().filter(y=>y.n!==x.n);setSettings();renderAll();pm.className='msg';pm.textContent=x.n+' removido(a) da lista.'}},'✕'))))}
 $('#pq').addEventListener('input',renderPeople);$('#pfil').addEventListener('change',renderPeople);
 $('#padd').addEventListener('click',()=>{const pm=$('#pmsg'),n=$('#pnew').value.trim().replace(/\s+/g,' ');pm.className='msg';
  if(!n){pm.className='msg err';pm.textContent='Digite o nome.';$('#pnew').focus();return}
  if(people().some(x=>x.n.toLowerCase()===n.toLowerCase())){pm.className='msg err';pm.textContent=n+' já está na lista.';return}
- settings.people=[...people(),{n,f:$('#pfem').value==='f'}];setSettings();$('#pnew').value='';$('#pfem').value='m';renderAll();pm.textContent=n+' adicionado(a) à lista.'});
+ const tv=$('#ptel').value.trim(),td=normTel(tv);if(tv&&!td){pm.className='msg err';pm.textContent='Telefone inválido. Use DDD + número, ex.: 71999999999.';$('#ptel').focus();return}
+ settings.people=[...people(),{n,f:$('#pfem').value==='f'}];setSettings();if(td){phones[n]=td;savePhones()}$('#pnew').value='';$('#pfem').value='m';$('#ptel').value='';renderAll();pm.textContent=n+' adicionado(a) à lista.'});
 
 /* ---------- escalas extras ---------- */
 function evs(){return(settings.events||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)))}
 const evId=(n,e)=>slug(n)+'_ev_'+e.id,evL=e=>signups.filter(s=>s.svc==='ev|'+e.id).sort((p,q)=>(p.ts||0)-(q.ts||0));
 const evWhen=e=>{const d=new Date(e.date+'T12:00:00'),wd=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()];return wd+', '+fmtD(e.date)+(e.time?' · '+e.time:'')};
 function evText(e){const L=evL(e);let t='*ESCALA EXTRA · '+e.title.toUpperCase()+'*\n'+evWhen(e)+'\n';if(e.note)t+=e.note+'\n';
- t+='\n*Inscritos ('+L.length+'):*\n'+(L.length?L.map((s,i)=>(i+1)+'. '+s.name).join('\n'):'—');return t}
+ t+='\n*Inscritos ('+L.length+'):*\n'+(L.length?L.map((s,i)=>(i+1)+'. '+tagN(s.name)).join('\n'):'—');return t}
 function renderEvents(){const list=evs();$('#exInsBox').hidden=!list.length;$('#exEscBox').hidden=!list.length;if(!list.length)return;
  const n=$('#xn').value;
  $('#exIns').replaceChildren(...list.map(e=>{const L=evL(e),mine=n&&L.some(s=>s.id===evId(n,e));
@@ -1982,7 +1989,7 @@ $('#dsCsv').addEventListener('click',()=>{const m=$('#dsMsg');if(!dashLast)retur
  m.className='msg';m.textContent='CSV baixado ('+(rows.length-1)+' linhas).'});
 $('#dsCopy').addEventListener('click',async()=>{const m=$('#dsMsg');m.className='msg';
  if(!dashPend.length){m.textContent='Não há pendentes neste mês.';return}
- const t='*Escala do Diaconato · '+mLabel(dashMon)+'*\nAinda faltam escolher os cultos ou justificar ausência:\n'+dashPend.map(n=>'• '+n).join('\n')+'\n\nPor favor, entrem na escala.';
+ const t='*Escala do Diaconato · '+mLabel(dashMon)+'*\nAinda faltam escolher os cultos ou justificar ausência:\n'+dashPend.map(n=>'• '+tagN(n)).join('\n')+'\n\nPor favor, entrem na escala.';
  try{await navigator.clipboard.writeText(t);m.textContent='Lembrete copiado. Cole no WhatsApp.'}catch(e){m.className='msg err';m.textContent='Não foi possível copiar.'}});
 
 /* ---------- mensagens de agradecimento (pop-up) ---------- */
@@ -2002,9 +2009,9 @@ const VERS_CEIA=[
  ['Portanto, meus amados irmãos, sede firmes, inabaláveis e sempre abundantes na obra do Senhor, sabendo que, no Senhor, o vosso trabalho não é vão.','1 Coríntios 15:58'],
  ['E tudo quanto fizerdes, fazei-o de coração, como para o Senhor e não para os homens.','Colossenses 3:23']];
 let popN=Math.floor(Math.random()*8);
-function thanksPop(nome,kind,detail){const old=document.querySelector('.pop-ov');if(old)old.remove();
+function thanksPop(nome,kind,detail,after){const old=document.querySelector('.pop-ov');if(old)old.remove();
  const L=kind==='ceia'?VERS_CEIA:VERS_SERV,v=L[popN++%L.length],prev=document.activeElement;
- const close=()=>{document.removeEventListener('keydown',onKey);ov.remove();if(prev&&prev.focus)try{prev.focus()}catch(e){}},onKey=e=>{if(e.key==='Escape')close()};
+ const close=()=>{document.removeEventListener('keydown',onKey);ov.remove();if(after){after();return}if(prev&&prev.focus)try{prev.focus()}catch(e){}},onKey=e=>{if(e.key==='Escape')close()};
  const ok=h('button',{class:'go',type:'button',onclick:close},'Amém'),
   ov=h('div',{class:'pop-ov',onclick:e=>{if(e.target===ov)close()}},
    h('div',{class:'pop'+(kind==='ceia'?' ceia':''),role:'dialog','aria-modal':'true','aria-labelledby':'popT'},
@@ -2028,6 +2035,44 @@ function absencePop(nome,mot){const old=document.querySelector('.pop-ov');if(old
     h('blockquote',{},'“'+m[1]+'”',h('cite',{},m[2])),ok));
  document.body.append(ov);document.addEventListener('keydown',onKey);ok.focus()}
 
+/* ---------- telefones (só admin) ---------- */
+let phones={},phonesErr=false,phUnsub=null;
+function normTel(v){let d=String(v||'').replace(/\D/g,'');if(!d)return'';if(d.length===10||d.length===11)d='55'+d;return /^55\d{10,11}$/.test(d)?d:null}
+function fmtTel(d){return String(d).replace(/^55(\d{2})(\d{4,5})(\d{4})$/,'($1) $2-$3')}
+const tagN=n=>phones[n]?'@'+phones[n]:n;
+async function savePhones(okMsg){const pm=$('#pmsg');
+ if(dbRef){try{await dbRef.doc('private/phones').set({map:phones});phonesErr=false;if(okMsg){pm.className='msg';pm.textContent=okMsg}}catch(e){phonesErr=true;pm.className='msg err';pm.textContent='Não foi possível salvar o telefone. Confira as regras do Firestore (coleção private).'}}
+ else{try{localStorage.setItem(LS+'-ph',JSON.stringify(phones))}catch(e){}if(okMsg){pm.className='msg';pm.textContent=okMsg}}
+ renderPeople()}
+try{phones=JSON.parse(localStorage.getItem(LS+'-ph')||'{}')||{}}catch(e){phones={}}
+$('#cctext').addEventListener('click',async()=>{if(!isAdmin)return;const jm=$('#cjmsg'),d=ceiaDate(),L=signups.filter(s=>s.svc==='ceia|'+d);
+ let t='*ESCALA DA SANTA CEIA · '+fmtD(d)+'*\nVestuário: homens, terno, camisa preta e gravata bordô · mulheres, vestido preto.\n';
+ CROLES.forEach(([r,m])=>{const a=L.filter(s=>s.role===r).sort((p,q)=>(p.ts||0)-(q.ts||0));t+='\n*'+r+' ('+a.length+'/'+m+'):* '+(a.length?a.map(s=>tagN(s.name)).join(', '):'—')});
+ t+='\n\n_Servindo com excelência, amor e unidade._';jm.hidden=false;jm.className='msg';
+ try{await navigator.clipboard.writeText(t);jm.textContent='Texto copiado. Cole no WhatsApp.'}catch(e){jm.className='msg err';jm.textContent='Não foi possível copiar.'}});
+
+/* ---------- convite para a Santa Ceia ---------- */
+function basePop(cls,parts,buttons,onEsc){const old=document.querySelector('.pop-ov');if(old)old.remove();
+ const close=()=>{document.removeEventListener('keydown',onKey);ov.remove()},onKey=e=>{if(e.key==='Escape'){close();if(onEsc)onEsc()}};
+ const btns=buttons.map(([label,klass,fn])=>h('button',{class:klass,type:'button',onclick:()=>{close();fn&&fn()}},label));
+ const ov=h('div',{class:'pop-ov'},h('div',{class:'pop '+cls,role:'dialog','aria-modal':'true','aria-labelledby':'popT'},parts,h('div',{class:'pacts'},btns)));
+ document.body.append(ov);document.addEventListener('keydown',onKey);btns[0].focus()}
+function goHome(){tab('insc');window.scrollTo({top:0})}
+function askCeia(nome){const d=ceiaDate(),L=signups.filter(s=>s.svc==='ceia|'+d),id=slug(nome)+'_ceia_'+d,
+  livre=CROLES.some(([r,m])=>L.filter(s=>s.role===r).length<m);
+ if(L.some(s=>s.id===id)||!livre){goHome();return}
+ basePop('ask',[h('p',{class:'ico','aria-hidden':'true'},'🍞🍷'),h('h2',{id:'popT'},nome+', que alegria ter você conosco!'),
+   h('p',{class:'pd'},'Seu coração disposto abençoa toda a igreja. Que tal servir também à mesa do Senhor no culto de Santa Ceia de '+fmtD(d)+'?'),
+   h('blockquote',{},'“Fazei isto em memória de mim.”',h('cite',{},'1 Coríntios 11:24'))],
+  [['Sim, quero servir','go',()=>openCeia(nome)],['Agora não','sec',()=>declineCeia(nome)]],()=>declineCeia(nome))}
+function openCeia(nome){tab('ceia');const cn=$('#cn');cn.value=nome;renderCeia();
+ const m=$('#cmsg');m.className='msg';m.textContent=nome+', escolha a função e toque em "Entrar na escala da Santa Ceia".';
+ setTimeout(()=>{cn.scrollIntoView({behavior:'smooth',block:'center'});$('#cr').focus()},60)}
+function declineCeia(nome){basePop('',[h('h2',{id:'popT'},'Tudo bem, '+nome+'!'),
+   h('p',{class:'pd'},'Obrigado mais uma vez pelo seu serviço. Que Deus recompense cada passo dado com amor na casa dele.'),
+   h('blockquote',{},'“Servi ao SENHOR com alegria.”',h('cite',{},'Salmos 100:2'))],
+  [['Voltar ao início','go',goHome]],goHome)}
+
 /* ---------- início ---------- */
 try{const c=JSON.parse(localStorage.getItem(LS+'-cfg')||'null');if(c&&c.month){settings=c}}catch(e){}
 NAMES.forEach(n=>{$('#nome').append(h('option',{value:n},n));$('#cn').append(h('option',{value:n},n));$('#jn').append(h('option',{value:n},n))});$('#nome').addEventListener('change',renderForm);$('#cn').addEventListener('change',renderCeia);$('#cd').addEventListener('change',e=>{if(!e.target.value)return;settings.ceia=e.target.value;renderAll();setSettings()});localLoad();renderAll();$('#cfgBox').hidden=false;$('#mode').textContent='Modo local · inscrições só neste aparelho';
@@ -2039,7 +2084,7 @@ NAMES.forEach(n=>{$('#nome').append(h('option',{value:n},n));$('#cn').append(h('
  $('#mode').textContent='Escala compartilhada · atualiza em tempo real';
  fdb.collection('signups').onSnapshot(s=>{signups=s.docs.map(x=>({id:x.id,...x.data()}));renderTable()},()=>{$('#mode').textContent='Não foi possível carregar as inscrições. Confira a conexão e as regras do Firestore.'});
  fdb.doc('settings/main').onSnapshot(s=>{const v=s&&data(s);if(v&&v.month){settings={month:v.month,pm:v.pm||'Noite',ceia:v.ceia||undefined,pix:v.pix||undefined,wa:v.wa||undefined,people:v.people||undefined,events:v.events||[]};sel.clear();renderAll()}},()=>{});
- fauth.onAuthStateChanged(u=>{isAdmin=!!u;$('#cfgBox').hidden=!isAdmin;$('#alogin').hidden=isAdmin;$('#alogout').hidden=!isAdmin;$('#ae').parentElement.hidden=isAdmin;$('#ap').parentElement.hidden=isAdmin;$('#amsg').className='msg';$('#amsg').textContent=isAdmin?'Você está logado como administrador.':'';renderAll()});
+ fauth.onAuthStateChanged(u=>{isAdmin=!!u;if(phUnsub){phUnsub();phUnsub=null}phones={};phonesErr=false;if(u)phUnsub=fdb.doc('private/phones').onSnapshot(s=>{phones=(s.exists&&s.data().map)||{};phonesErr=false;renderPeople()},()=>{phonesErr=true;renderPeople()});$('#cfgBox').hidden=!isAdmin;$('#alogin').hidden=isAdmin;$('#alogout').hidden=!isAdmin;$('#ae').parentElement.hidden=isAdmin;$('#ap').parentElement.hidden=isAdmin;$('#amsg').className='msg';$('#amsg').textContent=isAdmin?'Você está logado como administrador.':'';renderAll()});
  $('#alogin').addEventListener('click',()=>{const m=$('#amsg');m.className='msg';fauth.signInWithEmailAndPassword($('#ae').value.trim(),$('#ap').value).catch(()=>{m.className='msg err';m.textContent='E-mail ou senha incorretos.'})});
  $('#alogout').addEventListener('click',()=>fauth.signOut());
 }catch(e){$('#mode').textContent='Erro ao iniciar o Firebase. Confira a configuração.'}})();
