@@ -69,7 +69,7 @@ button.sec{background:var(--navy);color:#fff}
 .cxrow{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
 .pop .chk{justify-content:center;margin:0 0 14px}
 .cxbtn{align-self:center;margin-top:6px;font:inherit;font-size:12px;font-weight:700;border:1px dashed #9ca3af;background:#fff;color:#4b5563;border-radius:6px;padding:3px 8px;min-height:30px;cursor:pointer}.cxbtn:hover{border-style:solid;color:#c00000}
-.pop input.cxin{width:100%;margin:0 0 14px}
+.pop input.cxin,.pop select.cxin{width:100%;margin:0 0 14px}
 #prev{max-width:100%;margin-top:14px;border:1px solid var(--ln)}
 .amts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
 .wabtn{display:inline-flex;align-items:center;min-height:46px;padding:12px 20px;border-radius:8px;background:#0f7a40;color:#fff;font-weight:700;text-decoration:none}
@@ -1667,7 +1667,7 @@ const firstSun=dt=>dt.getDay()===0&&dt.getDate()<=7,rolesFor=t=>t==='w'?ROLES.fi
 function cxOf(dt,t){const c=settings.cancel||{},k=dt?key(dt,t):'';return dt&&Object.prototype.hasOwnProperty.call(c,k)?{m:c[k]||''}:null}
 const NOME_NOITE=['Culto de Celebração','Culto de Louvor e Adoração','Culto da Família'];
 function defName(wk,t,sp,sf){if(sp)return'';if(t==='w')return sf?'':'Culto Fé';if(t==='m')return'Culto de Ensino';return NOME_NOITE[(wk.i||0)%NOME_NOITE.length]}
-function cols(wk){return cols0(wk).map(c=>{const c5=c.slice(0,5).concat(['','','','',''].slice(c.length));return[...c5,cxOf(c[1],c[0]),c[1]?((settings.names||{})[key(c[1],c[0])]||defName(wk,c[0],c5[3],c5[4])):'']})}
+function cols(wk){return cols0(wk).map(c=>{const c5=c.slice(0,5).concat(['','','','',''].slice(c.length));return[...c5,cxOf(c[1],c[0]),c[1]?((settings.names||{})[key(c[1],c[0])]||''):'']})}
 function cols0(wk){const f=wk.s&&firstSun(wk.s);return[['w',wk.w,'QUARTA - FEIRA','',wk.fem?'FEMININAS':''],['m',wk.s,'DOMINGO - MANHÃ',f?'CONSAGRAÇÃO':''],['n',wk.s,'DOMINGO - '+settings.pm.toUpperCase(),f?'SANTA CEIA':'']]}
 function key(dt,t){return ymd(dt)+'|'+t}
 function bySvc(){const m=new Map();signups.forEach(s=>{if(!m.has(s.svc))m.set(s.svc,{});const o=m.get(s.svc);(o[s.role]=o[s.role]||[]).push(s)});
@@ -2145,17 +2145,25 @@ function cancelSvc(dt,t){if(!isAdmin)return;const k=key(dt,t),n=signups.filter(s
 function uncancelSvc(dt,t){if(!isAdmin)return;const k=key(dt,t),c={...(settings.cancel||{})};delete c[k];settings.cancel=c;setSettings();renderAll()}
 
 /* ---------- editar culto (admin) ---------- */
-function editSvc(dt,t){if(!isAdmin)return;const k=key(dt,t),cur=(settings.names||{})[k]||'',ym=settings.month,isW=t==='w',wkx=weeks(ym).find(x=>ymd(t==='w'?x.w:x.s)===ymd(dt)),c0=wkx?cols0(wkx).find(c=>c[0]===t):null,dflt=wkx&&c0?defName(wkx,t,c0[3],c0[4]):'',
-  femNow=isW&&weeks(ym).some(x=>x.fem&&ymd(x.w)===ymd(dt));
- const inp=h('input',{type:'text',class:'cxin',maxlength:'40',value:cur,placeholder:dflt?'Padrão: '+dflt:'Ex.: Culto da Vitória','aria-label':'Nome do culto'});
+const PRESETS={w:['Culto Fé'],m:['Culto de Ensino'],n:['Culto de Celebração','Culto de Louvor e Adoração','Culto da Família']};
+function editSvc(dt,t){if(!isAdmin)return;const k=key(dt,t),cur=(settings.names||{})[k]||'',ym=settings.month,isW=t==='w',
+  femNow=isW&&weeks(ym).some(x=>x.fem&&ymd(x.w)===ymd(dt)),
+  pre=[...PRESETS[t],...Object.entries(PRESETS).filter(([x])=>x!==t).flatMap(([,v])=>v)],inPre=pre.includes(cur);
+ const selN=h('select',{id:'cxsel',class:'cxin','aria-label':'Nome do culto'},h('option',{value:''},'— Sem nome —'),
+  h('optgroup',{label:'Sugeridos para '+(t==='w'?'quarta':t==='m'?'domingo de manhã':'domingo à noite')},PRESETS[t].map(v=>h('option',{value:v,selected:cur===v},v))),
+  h('optgroup',{label:'Outros cultos'},pre.slice(PRESETS[t].length).map(v=>h('option',{value:v,selected:cur===v},v))),
+  h('option',{value:'__outro',selected:!!cur&&!inPre},'Outro (escrever)…'));
+ const inp=h('input',{type:'text',id:'cxname',class:'cxin',maxlength:'40',value:inPre?'':cur,placeholder:'Ex.: Culto da Vitória','aria-label':'Nome do culto (escrever)'});
+ const wrapInp=h('div',{},inp);wrapInp.hidden=selN.value!=='__outro';
+ selN.addEventListener('change',()=>{wrapInp.hidden=selN.value!=='__outro';if(!wrapInp.hidden)inp.focus()});
  const fem=isW?h('input',{type:'checkbox',id:'femchk',checked:femNow}):null;
- basePop('abs',[h('h2',{id:'popT'},'Editar culto'),h('p',{class:'pd'},cxLabel(dt,t)+' · deixe o nome em branco para usar o padrão'+(dflt?' ('+dflt+')':'')+'.'),
-   h('label',{class:'f',for:'cxname',style:'text-align:left'},'Nome do culto'),inp,
+ basePop('abs',[h('h2',{id:'popT'},'Editar culto'),h('p',{class:'pd'},cxLabel(dt,t)),
+   h('label',{class:'f',for:'cxsel',style:'text-align:left'},'Nome do culto'),selN,wrapInp,
    isW?h('label',{class:'chk',for:'femchk'},fem,'Culto das femininas neste mês'):null],
-  [['Salvar','go',()=>{const v=inp.value.trim().replace(/\s+/g,' '),nm={...(settings.names||{})};if(v)nm[k]=v;else delete nm[k];settings.names=nm;
+  [['Salvar','go',()=>{const v=(selN.value==='__outro'?inp.value:selN.value).trim().replace(/\s+/g,' '),nm={...(settings.names||{})};if(v)nm[k]=v;else delete nm[k];settings.names=nm;
     if(isW&&fem.checked!==femNow){const fw={...(settings.femW||{})};fw[ym]=fem.checked?ymd(dt):'nenhuma';settings.femW=fw}
     setSettings();sel.clear();renderAll()}],['Voltar','sec',null]]);
- inp.id='cxname';setTimeout(()=>inp.focus(),30)}
+ setTimeout(()=>selN.focus(),30)}
 
 /* ---------- início ---------- */
 try{const c=JSON.parse(localStorage.getItem(LS+'-cfg')||'null');if(c&&c.month){settings=c}}catch(e){}
