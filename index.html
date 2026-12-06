@@ -64,6 +64,10 @@ button.sec{background:var(--navy);color:#fff}
 
 .hd.cx{background:#6b7280}.bd.cx{background:#eef0f3;color:#374151;font-weight:700}.bd .cxm{font-weight:400;font-style:italic;font-size:14px}
 .row.cx{background:var(--bg);color:var(--mu);min-height:44px}.row.cx b{color:var(--mu);text-decoration:line-through}
+.hd .hnm{font-size:13px;letter-spacing:.3px;color:#fff3c4;margin-top:2px}
+.row .cnm{color:var(--red)}
+.cxrow{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.pop .chk{justify-content:center;margin:0 0 14px}
 .cxbtn{align-self:center;margin-top:6px;font:inherit;font-size:12px;font-weight:700;border:1px dashed #9ca3af;background:#fff;color:#4b5563;border-radius:6px;padding:3px 8px;min-height:30px;cursor:pointer}.cxbtn:hover{border-style:solid;color:#c00000}
 .pop input.cxin{width:100%;margin:0 0 14px}
 #prev{max-width:100%;margin-top:14px;border:1px solid var(--ln)}
@@ -203,7 +207,7 @@ linear-gradient(180deg,#0d1220 0%,#131a2b 60%,#0e141f 100%)}
     <div><label class="f" for="wt">WhatsApp Pr. Tiago</label><input type="text" id="wt" inputmode="tel" placeholder="71999999999" autocomplete="off"></div>
     <div><label class="f" for="hw">Horário quarta</label><input type="time" id="hw" value="19:30"></div>
     <div><label class="f" for="hm">Horário domingo manhã</label><input type="time" id="hm" value="09:00"></div>
-    <div><label class="f" for="hn">Horário domingo (2º culto)</label><input type="time" id="hn" value="18:00"></div>
+    <div><label class="f" for="hn">Horário domingo (2º culto)</label><input type="time" id="hn" value="17:00"></div>
     <div><label class="f" for="hd">Duração (minutos)</label><input type="number" id="hd" min="30" max="300" step="15" value="120"></div>
     <div style="flex:1 1 100%"><label class="f" for="ha">Endereço da igreja (para a agenda)</label><input type="text" id="ha" maxlength="120" autocomplete="off"></div>
   </div>
@@ -1656,10 +1660,14 @@ function weeks(ym){const[y,mo]=ym.split('-').map(Number),out=[];
  for(let d=1;d<=38;d++){const s=new Date(y,mo-1,d);if(s.getDay()!==0)continue;const m0=s.getMonth(),dd=s.getDate();
   if(m0===mo-1&&dd>7)out.push({w:new Date(s.getFullYear(),m0,dd-4),s,fem:false});
   else if(m0===mo%12&&dd<=7){out.push({w:new Date(s.getFullYear(),m0,dd-4),s,fem:true});break}}
+ const fw=(settings.femW||{})[ym];if(fw)out.forEach(x=>x.fem=ymd(x.w)===fw);
+ out.forEach((x,i)=>x.i=i);
  return out}
 const firstSun=dt=>dt.getDay()===0&&dt.getDate()<=7,rolesFor=t=>t==='w'?ROLES.filter(r=>r==='Recepção 1'||r==='Apoio'):t==='m'?ROLES.filter(r=>r!=='Recepção 2'):ROLES;
 function cxOf(dt,t){const c=settings.cancel||{},k=dt?key(dt,t):'';return dt&&Object.prototype.hasOwnProperty.call(c,k)?{m:c[k]||''}:null}
-function cols(wk){return cols0(wk).map(c=>[...c.slice(0,5).concat(['','','','',''].slice(c.length)),cxOf(c[1],c[0])])}
+const NOME_NOITE=['Culto de Celebração','Culto de Louvor e Adoração','Culto da Família'];
+function defName(wk,t,sp,sf){if(sp)return'';if(t==='w')return sf?'':'Culto Fé';if(t==='m')return'Culto de Ensino';return NOME_NOITE[(wk.i||0)%NOME_NOITE.length]}
+function cols(wk){return cols0(wk).map(c=>{const c5=c.slice(0,5).concat(['','','','',''].slice(c.length));return[...c5,cxOf(c[1],c[0]),c[1]?((settings.names||{})[key(c[1],c[0])]||defName(wk,c[0],c5[3],c5[4])):'']})}
 function cols0(wk){const f=wk.s&&firstSun(wk.s);return[['w',wk.w,'QUARTA - FEIRA','',wk.fem?'FEMININAS':''],['m',wk.s,'DOMINGO - MANHÃ',f?'CONSAGRAÇÃO':''],['n',wk.s,'DOMINGO - '+settings.pm.toUpperCase(),f?'SANTA CEIA':'']]}
 function key(dt,t){return ymd(dt)+'|'+t}
 function bySvc(){const m=new Map();signups.forEach(s=>{if(!m.has(s.svc))m.set(s.svc,{});const o=m.get(s.svc);(o[s.role]=o[s.role]||[]).push(s)});
@@ -1672,17 +1680,17 @@ store={
  async set(id,o){if(dbRef){await dbRef.collection('signups').doc(id).set(o)}else{signups=signups.filter(s=>s.id!==id);signups.push({id,...o});localSave();renderTable()}},
  async del(id){if(dbRef){await dbRef.collection('signups').doc(id).delete()}else{signups=signups.filter(s=>s.id!==id);localSave();renderTable()}}
 };
-async function setSettings(){const v={month:settings.month,pm:settings.pm,ceia:settings.ceia||null,pix:settings.pix||null,wa:settings.wa||null,people:settings.people||null,events:settings.events||[],times:settings.times||null,cancel:settings.cancel||{}};
+async function setSettings(){const v={month:settings.month,pm:settings.pm,ceia:settings.ceia||null,pix:settings.pix||null,wa:settings.wa||null,people:settings.people||null,events:settings.events||[],times:settings.times||null,cancel:settings.cancel||{},names:settings.names||{},femW:settings.femW||{}};
  if(dbRef){try{await dbRef.doc('settings/main').set(v)}catch(e){}}else{try{localStorage.setItem(LS+'-cfg',JSON.stringify(v))}catch(e){}}}
 
 /* ---------- renderização ---------- */
 function renderHead(){const[y,m]=settings.month.split('-').map(Number);$('#mt').textContent=MESES[m-1].toUpperCase()+'/'+y;$('#jmes').textContent=MESES[m-1]+'/'+y;$('#mon').value=settings.month;$('#pm').value=settings.pm;$('#cd').value=ceiaDate();const px=settings.pix||{};$('#pk').value=px.key||'';$('#pt').value=px.type||'auto';$('#pn').value=px.name||'';$('#pc').value=px.city||'';const wa=settings.wa||{};$('#wl').value=wa.l||'';$('#wt').value=wa.t||'';const tm=times();$('#hw').value=tm.w;$('#hm').value=tm.m;$('#hn').value=tm.n;$('#hd').value=tm.dur;$('#ha').value=tm.addr}
 function renderForm(){const box=$('#weeks');box.replaceChildren();const nomeSel=$('#nome').value,exCount=nomeSel?userCount(nomeSel):0,absent=!!(nomeSel&&myAus(nomeSel));$('#cota').textContent=nomeSel?(absent?'Ausente justificado neste mês: não é possível se inscrever.':exCount+' de '+MAX_P+' cultos usados neste mês'):'';
  weeks(settings.month).forEach(wk=>{const w=h('div',{class:'wk'});
-  cols(wk).forEach(([t,dt,lab,sp,sf,cx])=>{if(!dt)return;if(cx){sel.delete(key(dt,t));w.append(h('div',{class:'row cx'},h('div',{},h('b',{},(t==='w'?'Qua ':'Dom ')+dm(dt)+' · '+(t==='w'?'noite':t==='m'?'manhã':settings.pm.toLowerCase())),h('small',{style:'display:block'},'Não haverá culto'+(cx.m?' · '+cx.m:'')))));return}if(sp){if(t==='m')w.append(h('div',{class:'row sp'},dm(dt)+' · Consagração (manhã) e Santa Ceia (noite): todos os diáconos'));return}const k=key(dt,t),me=curId(k),lim=t!=='n',n=svcCount(k,me),full=lim&&n>=SVC_MAX,locked=!isAdmin&&!!me&&signups.some(s=>s.id===me),femNo=!!sf&&!!nomeSel&&!WOMEN.has(nomeSel),on=sel.has(k)&&!full&&!locked&&!absent;if(!on)sel.delete(k);const capped=!on&&!(me&&signups.some(s=>s.id===me))&&exCount+sel.size>=MAX_P;
+  cols(wk).forEach(([t,dt,lab,sp,sf,cx,nm])=>{if(!dt)return;if(cx){sel.delete(key(dt,t));w.append(h('div',{class:'row cx'},h('div',{},h('b',{},(t==='w'?'Qua ':'Dom ')+dm(dt)+' · '+(t==='w'?'noite':t==='m'?'manhã':settings.pm.toLowerCase())),h('small',{style:'display:block'},'Não haverá culto'+(cx.m?' · '+cx.m:'')))));return}if(sp){if(t==='m')w.append(h('div',{class:'row sp'},dm(dt)+' · Consagração (manhã) e Santa Ceia (noite): todos os diáconos'));return}const k=key(dt,t),me=curId(k),lim=t!=='n',n=svcCount(k,me),full=lim&&n>=SVC_MAX,locked=!isAdmin&&!!me&&signups.some(s=>s.id===me),femNo=!!sf&&!!nomeSel&&!WOMEN.has(nomeSel),on=sel.has(k)&&!full&&!locked&&!absent;if(!on)sel.delete(k);const capped=!on&&!(me&&signups.some(s=>s.id===me))&&exCount+sel.size>=MAX_P;
    const cb=h('input',{type:'checkbox',id:'c'+k.replace(/\W/g,''),checked:on,disabled:full||locked||capped||absent});
    const rs=h('select',{'aria-label':'Função em '+dm(dt),disabled:!on},rolesFor(t).map(r=>{const rf=ROLE_MAX[r]&&roleCount(k,r,me)>=ROLE_MAX[r];return h('option',{value:r,selected:sel.get(k)===r,disabled:rf},r+(rf?' (completo)':''))}));
-   const row=h('div',{class:'row'+(on?' on':'')},cb,h('label',{for:cb.id},(t==='w'?'Qua ':'Dom ')+dm(dt)+' · '+(t==='w'?(sf?'noite · femininas':'noite'):t==='m'?'manhã':settings.pm.toLowerCase()),h('small',{style:'display:block;color:var(--mu)'},(femNo?'Atenção: quarta das femininas (normalmente só diaconisas) · ':'')+(capped?'Limite de 2 serviços atingido':full?'Completo (6/6)':lim?n+'/6 vagas ocupadas':n+' inscritos')+(me&&signups.some(s=>s.id===me)?(locked?' · já inscrito(a): só o administrador altera':' · você já está nesta escala'):''))),rs);
+   const row=h('div',{class:'row'+(on?' on':'')},cb,h('label',{for:cb.id},(t==='w'?'Qua ':'Dom ')+dm(dt)+' · '+(t==='w'?(sf?'noite · femininas':'noite'):t==='m'?'manhã':settings.pm.toLowerCase()),nm?h('span',{class:'cnm'},' · '+nm):'',h('small',{style:'display:block;color:var(--mu)'},(femNo?'Atenção: quarta das femininas (normalmente só diaconisas) · ':'')+(capped?'Limite de 2 serviços atingido':full?'Completo (6/6)':lim?n+'/6 vagas ocupadas':n+' inscritos')+(me&&signups.some(s=>s.id===me)?(locked?' · já inscrito(a): só o administrador altera':' · você já está nesta escala'):''))),rs);
    cb.addEventListener('change',()=>{rs.disabled=!cb.checked;row.classList.toggle('on',cb.checked);cb.checked?sel.set(k,rs.value):sel.delete(k);if(cb.checked&&femNo){const mm=$('#msg');mm.className='msg';mm.textContent='Aviso: esta é a quarta das femininas, normalmente só para diaconisas. Você pode se inscrever mesmo assim.'}renderForm();const f=document.getElementById(cb.id);if(f)f.focus()});
    rs.addEventListener('change',()=>sel.set(k,rs.value));w.append(row)});
   box.append(w)})}
@@ -1692,9 +1700,9 @@ function cellBody(o){const rows=ROLES.filter(r=>o&&o[r]);if(!rows.length)return[
    el.append(isAdmin?h('button',{class:'nm',type:'button',title:'Remover '+s.name,'aria-label':'Remover '+s.name,onclick:()=>store.del(s.id)},s.name):h('span',{},s.name))});return el})}
 function renderTable(){const m=bySvc(),g=h('div',{class:'grid'});
  weeks(settings.month).forEach(wk=>{const cs=cols(wk);
-  cs.forEach(([t,dt,lab,sp,sf,cx])=>g.append(h('div',{class:'hd'+(cx?' cx':sp?' sp':'')},dt?dm(dt)+' ('+lab+')'+(sf?' '+sf:''):'')));
-  cs.forEach(([t,dt,lab,sp,sf,cx])=>{const cell=!dt?h('div',{class:'bd'}):cx?h('div',{class:'bd cx'},h('div',{},'NÃO HAVERÁ CULTO'),cx.m?h('div',{class:'cxm'},cx.m):null):sp?h('div',{class:'bd sp'},h('div',{},sp),h('div',{},'(TODOS OS DIÁCONOS)')):h('div',{class:'bd'},cellBody(m.get(key(dt,t))));
-   if(dt&&isAdmin)cell.append(h('button',{class:'cxbtn',type:'button',onclick:()=>cx?uncancelSvc(dt,t,lab):cancelSvc(dt,t,lab)},cx?'↺ Reativar culto':'⊘ Não haverá culto'));g.append(cell)})});
+  cs.forEach(([t,dt,lab,sp,sf,cx,nm])=>g.append(h('div',{class:'hd'+(cx?' cx':sp?' sp':'')},dt?dm(dt)+' ('+lab+')'+(sf?' '+sf:''):'',nm?h('div',{class:'hnm'},nm.toUpperCase()):'')));
+  cs.forEach(([t,dt,lab,sp,sf,cx,nm])=>{const cell=!dt?h('div',{class:'bd'}):cx?h('div',{class:'bd cx'},h('div',{},'NÃO HAVERÁ CULTO'),cx.m?h('div',{class:'cxm'},cx.m):null):sp?h('div',{class:'bd sp'},h('div',{},sp),h('div',{},'(TODOS OS DIÁCONOS)')):h('div',{class:'bd'},cellBody(m.get(key(dt,t))));
+   if(dt&&isAdmin)cell.append(h('div',{class:'cxrow'},h('button',{class:'cxbtn',type:'button',onclick:()=>editSvc(dt,t)},'✎ Editar culto'),h('button',{class:'cxbtn',type:'button',onclick:()=>cx?uncancelSvc(dt,t,lab):cancelSvc(dt,t,lab)},cx?'↺ Reativar culto':'⊘ Não haverá culto')));g.append(cell)})});
  $('#tbl').replaceChildren(g);$('#adm').textContent=isAdmin?'Toque em um nome para removê-lo da escala.':'Depois de inscrito(a), só o administrador pode alterar ou remover nomes.';renderForm();renderCeia();renderRank();renderPix();renderWa();renderAdminOnly();applyPeople();renderPeople();renderEvents();renderDash()}
 function renderAll(){renderHead();renderForm();renderTable()}
 
@@ -1731,7 +1739,7 @@ function draw(ctx,lines,x,y,lh,fs,align){ctx.textAlign='left';lines.forEach((ln,
 function cellLines(ctx,o,maxW){if(!o)return[];const out=[];ROLES.forEach(r=>{if(!o[r])return;
  const names=o[r].map(s=>s.name).join(r.startsWith('Recep')?' e ':', ');out.push(...wrap(ctx,[{t:r.toUpperCase()+': ',b:1},{t:names}],maxW,24))});return out}
 function makeJpg(){const W=1600,cw=W/3,m=bySvc(),c=document.createElement('canvas');c.width=W;c.height=4000;const ctx=c.getContext('2d');ctx.textBaseline='middle';
- const plan=weeks(settings.month).map(wk=>{const cs=cols(wk);const ls=cs.map(([t,dt,lab,sp,sf,cx])=>dt&&!sp&&!cx?cellLines(ctx,m.get(key(dt,t)),cw-24):[]);
+ const plan=weeks(settings.month).map(wk=>{const cs=cols(wk);const ls=cs.map(([t,dt,lab,sp,sf,cx,nm])=>dt&&!sp&&!cx?[...(nm?wrap(ctx,[{t:'★ '+nm.toUpperCase(),b:1}],cw-24,24):[]),...cellLines(ctx,m.get(key(dt,t)),cw-24)]:[]);
   return{cs,ls,bh:Math.max(84,Math.max(...ls.map(l=>l.length))*30+26)}});
  const ins=INSTR.map(([ti,ps])=>({ti,ls:ps.map(p=>wrap(ctx,p.split('*').map((t,i)=>({t,b:i%2===1})),cw-60,18))}));
  const insH=Math.max(...ins.map(b=>40+b.ls.reduce((a,l)=>a+l.length*24+8,0)));
@@ -1876,7 +1884,7 @@ function renderAdminOnly(){const a=isAdmin;['#pplBox','#evAdm'].forEach(i=>$(i).
 function tab(n){document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('off',e.dataset.tab!==n));document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===n)));window.scrollTo({top:0})}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.t)));
 function scheduleText(){const m=bySvc(),[y,mo]=settings.month.split('-').map(Number);let t='*ESCALA DIACONATO · '+MESES[mo-1].toUpperCase()+'/'+y+'*\n';
- weeks(settings.month).forEach(wk=>{cols(wk).forEach(([k,dt,lab,sp,sf,cx])=>{if(!dt)return;t+='\n*'+dm(dt)+' · '+lab+(sf?' '+sf:'')+'*\n';
+ weeks(settings.month).forEach(wk=>{cols(wk).forEach(([k,dt,lab,sp,sf,cx,nm])=>{if(!dt)return;t+='\n*'+dm(dt)+' · '+lab+(sf?' '+sf:'')+(nm?' · '+nm.toUpperCase():'')+'*\n';
   if(cx){t+='🚫 Não haverá culto'+(cx.m?' · '+cx.m:'')+'\n';return}
   if(sp){t+=sp+' (todos os diáconos)\n';return}
   const o=m.get(key(dt,k))||{},rs=ROLES.filter(r=>o[r]);if(!rs.length){t+='—\n';return}
@@ -2111,8 +2119,8 @@ function declineCeia(nome){basePop('',[h('h2',{id:'popT'},'Tudo bem, '+nome+'!')
   [['Voltar ao início','go',goHome]],goHome)}
 
 /* ---------- Agenda Google ---------- */
-function times(){const t=settings.times||{};return{w:t.w||'19:30',m:t.m||'09:00',n:t.n||'18:00',dur:+t.dur||120,addr:t.addr||''}}
-['#hw','#hm','#hn','#hd','#ha'].forEach(i=>$(i).addEventListener('change',()=>{settings.times={w:$('#hw').value||'19:30',m:$('#hm').value||'09:00',n:$('#hn').value||'18:00',dur:Math.min(300,Math.max(30,+$('#hd').value||120)),addr:$('#ha').value.trim()};setSettings()}));
+function times(){const t=settings.times||{};return{w:t.w||'19:30',m:t.m||'09:00',n:t.n||'17:00',dur:+t.dur||120,addr:t.addr||''}}
+['#hw','#hm','#hn','#hd','#ha'].forEach(i=>$(i).addEventListener('change',()=>{settings.times={w:$('#hw').value||'19:30',m:$('#hm').value||'09:00',n:$('#hn').value||'17:00',dur:Math.min(300,Math.max(30,+$('#hd').value||120)),addr:$('#ha').value.trim()};setSettings()}));
 const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 function mkEv(dateStr,hhmm,title,details){const[y,mo,d]=dateStr.split('-').map(Number),[H,M]=(hhmm||'19:00').split(':').map(Number),st=new Date(y,mo-1,d,H,M),en=new Date(st.getTime()+times().dur*60000);
  return{title,details,start:st,end:en,label:WD[st.getDay()]+' '+p2(d)+'/'+p2(mo)+' · '+p2(H)+'h'+(M?p2(M):'')}}
@@ -2136,6 +2144,19 @@ function cancelSvc(dt,t){if(!isAdmin)return;const k=key(dt,t),n=signups.filter(s
  setTimeout(()=>inp.focus(),30)}
 function uncancelSvc(dt,t){if(!isAdmin)return;const k=key(dt,t),c={...(settings.cancel||{})};delete c[k];settings.cancel=c;setSettings();renderAll()}
 
+/* ---------- editar culto (admin) ---------- */
+function editSvc(dt,t){if(!isAdmin)return;const k=key(dt,t),cur=(settings.names||{})[k]||'',ym=settings.month,isW=t==='w',wkx=weeks(ym).find(x=>ymd(t==='w'?x.w:x.s)===ymd(dt)),c0=wkx?cols0(wkx).find(c=>c[0]===t):null,dflt=wkx&&c0?defName(wkx,t,c0[3],c0[4]):'',
+  femNow=isW&&weeks(ym).some(x=>x.fem&&ymd(x.w)===ymd(dt));
+ const inp=h('input',{type:'text',class:'cxin',maxlength:'40',value:cur,placeholder:dflt?'Padrão: '+dflt:'Ex.: Culto da Vitória','aria-label':'Nome do culto'});
+ const fem=isW?h('input',{type:'checkbox',id:'femchk',checked:femNow}):null;
+ basePop('abs',[h('h2',{id:'popT'},'Editar culto'),h('p',{class:'pd'},cxLabel(dt,t)+' · deixe o nome em branco para usar o padrão'+(dflt?' ('+dflt+')':'')+'.'),
+   h('label',{class:'f',for:'cxname',style:'text-align:left'},'Nome do culto'),inp,
+   isW?h('label',{class:'chk',for:'femchk'},fem,'Culto das femininas neste mês'):null],
+  [['Salvar','go',()=>{const v=inp.value.trim().replace(/\s+/g,' '),nm={...(settings.names||{})};if(v)nm[k]=v;else delete nm[k];settings.names=nm;
+    if(isW&&fem.checked!==femNow){const fw={...(settings.femW||{})};fw[ym]=fem.checked?ymd(dt):'nenhuma';settings.femW=fw}
+    setSettings();sel.clear();renderAll()}],['Voltar','sec',null]]);
+ inp.id='cxname';setTimeout(()=>inp.focus(),30)}
+
 /* ---------- início ---------- */
 try{const c=JSON.parse(localStorage.getItem(LS+'-cfg')||'null');if(c&&c.month){settings=c}}catch(e){}
 NAMES.forEach(n=>{$('#nome').append(h('option',{value:n},n));$('#cn').append(h('option',{value:n},n));$('#jn').append(h('option',{value:n},n))});$('#nome').addEventListener('change',renderForm);$('#cn').addEventListener('change',renderCeia);$('#cd').addEventListener('change',e=>{if(!e.target.value)return;settings.ceia=e.target.value;renderAll();setSettings()});localLoad();renderAll();$('#cfgBox').hidden=false;$('#mode').textContent='Modo local · inscrições só neste aparelho';
@@ -2146,7 +2167,7 @@ NAMES.forEach(n=>{$('#nome').append(h('option',{value:n},n));$('#cn').append(h('
  dbRef=fdb;isAdmin=false;signups=[];renderAdminOnly();renderRank();$('#cfgBox').hidden=true;$('#admBox').hidden=false;
  $('#mode').textContent='Escala compartilhada · atualiza em tempo real';
  fdb.collection('signups').onSnapshot(s=>{signups=s.docs.map(x=>({id:x.id,...x.data()}));renderTable()},()=>{$('#mode').textContent='Não foi possível carregar as inscrições. Confira a conexão e as regras do Firestore.'});
- fdb.doc('settings/main').onSnapshot(s=>{const v=s&&data(s);if(v&&v.month){settings={month:v.month,pm:v.pm||'Noite',ceia:v.ceia||undefined,pix:v.pix||undefined,wa:v.wa||undefined,people:v.people||undefined,events:v.events||[],times:v.times||undefined,cancel:v.cancel||{}};sel.clear();renderAll()}},()=>{});
+ fdb.doc('settings/main').onSnapshot(s=>{const v=s&&data(s);if(v&&v.month){settings={month:v.month,pm:v.pm||'Noite',ceia:v.ceia||undefined,pix:v.pix||undefined,wa:v.wa||undefined,people:v.people||undefined,events:v.events||[],times:v.times||undefined,cancel:v.cancel||{},names:v.names||{},femW:v.femW||{}};sel.clear();renderAll()}},()=>{});
  fauth.onAuthStateChanged(u=>{isAdmin=!!u;if(phUnsub){phUnsub();phUnsub=null}phones={};phonesErr=false;if(u)phUnsub=fdb.doc('private/phones').onSnapshot(s=>{phones=(s.exists&&s.data().map)||{};phonesErr=false;renderPeople()},()=>{phonesErr=true;renderPeople()});$('#cfgBox').hidden=!isAdmin;$('#alogin').hidden=isAdmin;$('#alogout').hidden=!isAdmin;$('#ae').parentElement.hidden=isAdmin;$('#ap').parentElement.hidden=isAdmin;$('#amsg').className='msg';$('#amsg').textContent=isAdmin?'Você está logado como administrador.':'';renderAll()});
  $('#alogin').addEventListener('click',()=>{const m=$('#amsg');m.className='msg';fauth.signInWithEmailAndPassword($('#ae').value.trim(),$('#ap').value).catch(()=>{m.className='msg err';m.textContent='E-mail ou senha incorretos.'})});
  $('#alogout').addEventListener('click',()=>fauth.signOut());
