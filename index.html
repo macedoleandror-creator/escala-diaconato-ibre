@@ -1735,7 +1735,9 @@ function makeJpg(){const W=1600,cw=W/3,m=bySvc(),c=document.createElement('canva
   return{cs,ls,bh:Math.max(84,Math.max(...ls.map(l=>l.length))*30+26)}});
  const ins=INSTR.map(([ti,ps])=>({ti,ls:ps.map(p=>wrap(ctx,p.split('*').map((t,i)=>({t,b:i%2===1})),cw-60,18))}));
  const insH=Math.max(...ins.map(b=>40+b.ls.reduce((a,l)=>a+l.length*24+8,0)));
- const H=120+plan.reduce((a,p)=>a+38+p.bh,0)+60+insH+30;
+ const exs=monthExtras().map(e=>{const L=evL(e),nl=L.length?wrap(ctx,[{t:L.map(s=>s.name).join(', ')}],W-60,24):[],ol=e.note?wrap(ctx,[{t:e.note}],W-60,20):[];return{e,nl,ol,bh:Math.max(70,nl.length*30+ol.length*26+30)}});
+ const exH=exs.length?50+exs.reduce((a,b)=>a+38+b.bh,0):0;
+ const H=120+plan.reduce((a,p)=>a+38+p.bh,0)+exH+60+insH+30;
  c.height=H;const x=c.getContext('2d');x.textBaseline='middle';x.fillStyle='#fff';x.fillRect(0,0,W,H);
  x.fillStyle='#f00';x.fillRect(0,0,W,120);x.fillStyle='#fff';x.textAlign='center';
  x.font='bold 46px Arial';x.fillText('ESCALA DIACONATO IGREJA ROCHA ETERNA',W/2,36);
@@ -1747,6 +1749,13 @@ function makeJpg(){const W=1600,cw=W/3,m=bySvc(),c=document.createElement('canva
   p.cs.forEach((c4,i)=>{const cx=c4[5],sp=cx?'':c4[3];if(cx){x.fillStyle='#eef0f3';x.fillRect(i*cw,yy,cw,p.bh);x.strokeStyle='#000';x.strokeRect(i*cw,yy,cw,p.bh);x.fillStyle='#374151';x.textAlign='center';x.font='bold 26px Arial';const cl=cx.m?wrap(x,[{t:cx.m}],cw-30,20):[];const th=34+cl.length*26;x.fillText('NÃO HAVERÁ CULTO',i*cw+cw/2,yy+(p.bh-th)/2+15);if(cl.length){x.fillStyle='#4b5563';draw(x,cl,i*cw+cw/2,yy+(p.bh-th)/2+15+34,26,20,'center')}x.fillStyle='#000';return}if(sp){x.fillStyle='#fdeaea';x.fillRect(i*cw,yy,cw,p.bh)}x.strokeStyle='#000';x.strokeRect(i*cw,yy,cw,p.bh);x.fillStyle='#000';if(sp){x.fillStyle='#c00000';x.textAlign='center';x.font='bold 26px Arial';x.fillText(sp,i*cw+cw/2,yy+p.bh/2-15);x.fillText('(TODOS OS DIÁCONOS)',i*cw+cw/2,yy+p.bh/2+15);x.fillStyle='#000'}
    const ls=p.ls[i],th=ls.length*30;draw(x,ls,i*cw+cw/2,yy+(p.bh-th)/2+15,30,24,'center')});
   yy+=p.bh});
+ if(exs.length){x.fillStyle='#000';x.textAlign='center';x.font='bold 28px Arial';x.fillText('ESCALAS EXTRAS',W/2,yy+28);yy+=50;
+  exs.forEach(b=>{x.fillStyle='#2f5d92';x.fillRect(0,yy,W,38);x.strokeStyle='#000';x.strokeRect(0,yy,W,38);x.fillStyle='#fff';x.textAlign='center';x.font='bold 24px Arial';
+   x.fillText((evWhen(b.e)+' · '+b.e.title).toUpperCase()+' · '+evL(b.e).length+(evL(b.e).length===1?' INSCRITO':' INSCRITOS'),W/2,yy+20);yy+=38;
+   x.strokeRect(0,yy,W,b.bh);const th=b.ol.length*26+b.nl.length*30;let ty=yy+(b.bh-th)/2+13;
+   if(b.ol.length){x.fillStyle='#4b5563';b.ol.forEach((l,i)=>{draw(x,[l],W/2,ty,26,20,'center');ty+=26})}
+   x.fillStyle='#000';if(b.nl.length)draw(x,b.nl,W/2,ty+2,30,24,'center');else{x.textAlign='center';x.font='italic 22px Arial';x.fillStyle='#777';x.fillText('Nenhum inscrito ainda',W/2,ty+2);x.fillStyle='#000'}
+   yy+=b.bh})}
  yy+=34;x.fillStyle='#000';x.textAlign='center';x.font='bold 28px Arial';x.fillText('INSTRUÇÕES PARA OS DIÁCONOS NOS CULTOS',W/2,yy);yy+=36;
  ins.forEach((b,i)=>{let ty=yy+14;x.textAlign='left';x.font='bold 20px Arial';x.fillStyle='#000';x.fillText(b.ti,i*cw+30,ty);
   const tw=x.measureText(b.ti).width;x.fillRect(i*cw+30,ty+12,tw,2);ty+=36;
@@ -1871,7 +1880,10 @@ function scheduleText(){const m=bySvc(),[y,mo]=settings.month.split('-').map(Num
   if(cx){t+='🚫 Não haverá culto'+(cx.m?' · '+cx.m:'')+'\n';return}
   if(sp){t+=sp+' (todos os diáconos)\n';return}
   const o=m.get(key(dt,k))||{},rs=ROLES.filter(r=>o[r]);if(!rs.length){t+='—\n';return}
-  rs.forEach(r=>{t+=r+': '+o[r].map(s=>tagN(s.name)).join(r.startsWith('Recep')?' e ':', ')+'\n'})})});return t}
+  rs.forEach(r=>{t+=r+': '+o[r].map(s=>tagN(s.name)).join(r.startsWith('Recep')?' e ':', ')+'\n'})})});
+ const ex=monthExtras();if(ex.length){t+='\n━━━━━━━━━━━━\n*ESCALAS EXTRAS*\n';ex.forEach(e=>{const L=evL(e);t+='\n*'+evWhen(e)+' · '+e.title+'*\n'+(e.note?e.note+'\n':'')+(L.length?L.map(s=>tagN(s.name)).join(', '):'—')+'\n'})}
+ return t}
+function monthExtras(){const wk=weeks(settings.month);if(!wk.length)return[];const a=ymd(wk[0].w),b=ymd(wk[wk.length-1].s);return evs().filter(e=>e.date>=a&&e.date<=b)}
 $('#ctext').addEventListener('click',async()=>{if(!isAdmin)return;const jm=$('#jmsg');jm.className='msg';try{await navigator.clipboard.writeText(scheduleText());jm.textContent='Texto copiado. Cole no WhatsApp.'}catch(e){jm.className='msg err';jm.textContent='Não foi possível copiar.'}});
 tab('insc');
 
